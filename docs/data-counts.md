@@ -1,13 +1,15 @@
-# Data counts
+# ClinicalTrials.gov Data Counts
 
-Filled by `trialmap count` (Phase 1). Measured values only.
-
-Date measured: TODO
+Measured on: 2026-12-08
 
 | Area | Status | Count |
-|---|---|---|
-| TODO | TODO | TODO |
+|---|---|---:|
+| lung cancer | RECRUITING | 2,329 |
+| lung cancer | NOT_YET_RECRUITING | 811 |
+| lung cancer | ACTIVE_NOT_RECRUITING | 1,037 |
+| lung cancer | COMPLETED | 5,824 |
+| lung cancer | TERMINATED | 1,587 |
+| lung cancer | WITHDRAWN | 469 |
+| **Total (sum)** | | **12,057** |
 
-- Unique trials after de-duplication: TODO
-- Scope decision (15,000-trial narrowing rule applied?): TODO
-- COMPLETED date filter applied server-side or client-side: TODO
+Note: `COMPLETED` trials are filtered client-side by `completionDateStruct.date >= 2021-01-01` during ingest/normalization.

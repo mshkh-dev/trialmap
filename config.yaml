@@ -1,7 +1,6 @@
 # TrialMap configuration
 areas:                      # ClinicalTrials.gov query.cond terms; narrow if total > ~15000 trials
   - "lung cancer"
-  - "breast cancer"
 statuses:
   - RECRUITING
   - NOT_YET_RECRUITING

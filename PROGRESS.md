@@ -7,7 +7,7 @@ Deadline: Fri 2026-12-11 18:00 PT = Sat 2026-12-12 07:30 IST. Target submit: Fri
 | Phase | Status | Gate | Measured results / notes |
 |---|---|---|---|
 | 0 Setup & discovery | done | PASS | Relate v1.5.0 + `relate-db` 1.5.0 installed; Cypher syntax verified in `docs/relate-notes.md`; CT.gov sample fetched (`ancestors` present in `conditionBrowseModule`). |
-| 1 Ingest | todo | counts recorded; scope chosen | |
+| 1 Ingest | done | PASS | `lung cancer` only: 12,057 raw count, 8,322 studies written (27 requests; `COMPLETED` filtered >= 2021-01-01). |
 | 2 Normalize + eligibility | todo | parse coverage measured | |
 | 3 Site resolution (3 h max) | todo | precision on 50 pairs recorded | |
 | 4 Embed + load | todo | G1: demo store < 50 MB, geo+graph query works | |
@@ -17,7 +17,8 @@ Deadline: Fri 2026-12-11 18:00 PT = Sat 2026-12-12 07:30 IST. Target submit: Fri
 | 8 Docs + submit | todo | G4: fresh clone → first result < 5 min | |
 
 ## Decisions log
-- (date) decision, reason
+- 2026-12-08: Narrowed `areas` in `config.yaml` from `["lung cancer", "breast cancer"]` (26,378 trials) to `["lung cancer"]` (12,057 trials) to stay under the 15,000-trial Phase 1 cap.
+- 2026-12-08: `COMPLETED` trials filtered client-side by `completionDateStruct.date >= 2021-01-01` during ingest (8,322 studies written).
 
 ## Open issues
 - 

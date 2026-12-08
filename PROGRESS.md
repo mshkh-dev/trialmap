@@ -13,7 +13,7 @@ Deadline: Fri 2026-12-11 18:00 PT = Sat 2026-12-12 07:30 IST. Target submit: Fri
 | 4 Embed + load | done | PASS (G1) | Demo store 37.12 MB (< 45 MB, 900 trials, 8,766 sites, 37.1s); full store 172.25 MB (8,322 trials, 24,837 sites, 198.3s); G1 read-only geo+graph query 84.8 ms. |
 | 5 Queries + tests | done | PASS (G2) | q1-q4 rewritten & verified; 5/5 tests pass in `tests/test_queries.py`; medians: q1 1720.7ms, q2 1457.1ms, q3 311.5ms, q4 0.7ms; 3 sanity checks passed. |
 | 6 MCP + agent flow | done | PASS (G3) | `relate serve --mcp stdio --read-only` exposes `read_cypher`, `get_schema`; write refused (`Only MATCH queries are allowed for read-query`); `mcp/client_example.py` verified end-to-end on q1. |
-| 7 Demo surface | todo | reproducible from clean clone | |
+| 7 Demo surface | done | PASS | `trialmap site`, `trialmap demo`, `scripts/clean_clone_check.sh` passed in 161s (offline). Optional GeoJSON/map cut. |
 | 8 Docs + submit | todo | G4: fresh clone → first result < 5 min | |
 
 ## Decisions log

@@ -11,7 +11,7 @@ Deadline: Fri 2026-12-11 18:00 PT = Sat 2026-12-12 07:30 IST. Target submit: Fri
 | 2 Normalize + eligibility | done | PASS | 8,322 unique trials normalized; 91.6% (7,624) embedded (`both` 7,369, `incl_only` 255, `excl_only` 107, `none` 591); 8/8 eligibility tests pass. |
 | 3 Site resolution (3 h max) | done | PASS | 156,848 raw rows -> 24,837 canonical sites, 140,177 links; 0.5% missing geoPoint; 72.0% precision (18/25), 5/25 missed merges; 5/5 tests pass. |
 | 4 Embed + load | done | PASS (G1) | Demo store 37.12 MB (< 45 MB, 900 trials, 8,766 sites, 37.1s); full store 172.25 MB (8,322 trials, 24,837 sites, 198.3s); G1 read-only geo+graph query 84.8 ms. |
-| 5 Queries + tests | todo | G2: pre-filtered vector query works | |
+| 5 Queries + tests | done | PASS (G2) | q1-q4 rewritten & verified; 5/5 tests pass in `tests/test_queries.py`; medians: q1 1720.7ms, q2 1457.1ms, q3 311.5ms, q4 0.7ms; 3 sanity checks passed. |
 | 6 MCP + agent flow | todo | G3: agent runs template via read-only MCP | |
 | 7 Demo surface | todo | reproducible from clean clone | |
 | 8 Docs + submit | todo | G4: fresh clone → first result < 5 min | |

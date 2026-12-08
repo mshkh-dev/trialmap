@@ -36,3 +36,17 @@ Measured on 8,322 unique trials in `data/processed/trials.jsonl`:
 - **Full store** (`store/trialmap_full.rl`, gitignored): **172.25 MB**, built in **198.3 s** (8,322 `Trial`, 24,837 `Site`, 140,177 `RUNS_AT` links).
 - **Demo store** (`store/trialmap_demo.rl`, committed): **37.12 MB** (< 45 MB limit), built in **37.1 s** (capped at 900 `Trial`, 8,766 `Site`, 1,883 `Condition`, 1,257 `Intervention`, 408 `Sponsor`, 38,201 `RUNS_AT` links). Single self-contained `.rl` file (no sidecars required).
 - **G1 read-only query** (Boston 50 km graph+geo, `relate --read-only`): **84.8 ms** (`elapsed_ms`).
+
+## Latency
+
+Measured on `store/trialmap_demo.rl` (5 runs each, CPU, `relate-db` 1.5.0):
+- `q1_site_evidence.cypher`: median **1,720.7 ms**
+- `q2_semantic_competing.cypher` (single-statement `db.index.vector.queryNodes` + `point.distance` + `BROADER*0..2`): median **1,457.1 ms**
+- `q3_exclusion_keyword.cypher` (`q2` + `db.index.fulltext.queryNodes`): median **311.5 ms**
+- `q4_site_profile.cypher`: median **0.7 ms**
+
+## Sanity checks
+
+1. **Boston 50 km lung cancer (`q1`)**: Top 5 sites: Dana-Farber Cancer Institute (0.2 km), Massachusetts General Hospital (0.2 km), Lahey Hospital and Medical Center (19.64 km), Brigham and Women's Hospital (0.2 km), Beverly Hospital (26.52 km). Checked `NCT03401385` (TROPION-PanTumor01, `ACTIVE_NOT_RECRUITING`) and `NCT04380636` (`ACTIVE_NOT_RECRUITING`) — both valid lung-cancer studies.
+2. **NYC 50 km active NSCLC EGFR (`q2`)**: Top 5 sites: Memorial Sloan Kettering Cancer Center (0.16 km), Montefiore Medical Center - Moses Campus (19.27 km), Rutgers Cancer Institute of New Jersey (45.34 km), Aurora Medical Center in Summit (30.27 km), Virtua Voorhees (48.5 km). Checked `NCT03410043` (Osimertinib in Stage IIIB/IV NSCLC) and `NCT06538038` (Osimertinib +/- chemo in EGFR-Mutated NSCLC) — both match EGFR NSCLC.
+3. **Houston 50 km active NSCLC excluding "brain metastases" (`q3`)**: Top 5 sites: Houston Methodist Hospital (0.71 km), Renovatio Clinical (45.74 km), ArriVent Investigative Site (0.71 km), MD Anderson in Sugar Land (30.05 km), UT MD Anderson - League City (38.73 km). Checked `NCT06236438` (`ACTIVE_NOT_RECRUITING`) — valid NSCLC study.

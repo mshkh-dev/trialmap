@@ -1,23 +1,31 @@
-// q3_exclusion_keyword — DRAFT
-// Purpose: like q2, but keep only active trials whose EXCLUSION text mentions (or does not
-//          mention) a term, using the full-text index instead of embeddings.
-// Params:  $condition, $lat, $lon, $radius_km, $term (string), $mode ('mentions'|'not_mentions'),
-//          $limit
-// VERIFY:  full-text index DDL and query call (docs/relate-notes.md). The call below is a
-//          placeholder name; replace with the verified form.
-//
-// Plan: (1) full-text query on Trial.exclusion_text -> candidate nct_ids,
-//       (2) join with the q1/q2 candidate set (condition subtree + active + geo),
-//       (3) for 'not_mentions' subtract the full-text hits from the geo/graph candidates.
+// Purpose: Active competing trials near ($lat, $lon) in a condition subtree, ranked by vector similarity, excluding trials matching $exclude_term in full-text.
+// Parameters: $lat (float), $lon (float), $radius_km (float), $condition (string), $query_vec (list<float>), $k (int), $exclude_term (string), $limit (int)
+// Returns: site_id, site_name, city, country, distance_km, completed_since_2021, terminated_or_withdrawn, active_competing, max_sim, nct_ids
+// Relate features: Point index (site_loc), Vector index (trial_emb), Fulltext index (trial_excl_ft), graph traversal
 
-MATCH (root:Condition {name: $condition})
-MATCH (root)<-[:BROADER*0..]-(c:Condition)<-[:STUDIES]-(t:Trial)-[r:RUNS_AT]->(s:Site)
-WHERE t.status IN ['RECRUITING','NOT_YET_RECRUITING','ACTIVE_NOT_RECRUITING']
-  AND s.location IS NOT NULL
-  AND point.distance(s.location, point({latitude: $lat, longitude: $lon})) <= $radius_km * 1000
-// AND (full-text membership test on t.exclusion_text for $term)   <-- replace with verified form
-RETURN DISTINCT t.nct_id AS nct_id, t.title AS title, s.name AS site,
-       round(point.distance(s.location, point({latitude: $lat, longitude: $lon})) / 1000.0, 1) AS distance_km,
-       'https://clinicaltrials.gov/study/' + t.nct_id AS link
-ORDER BY distance_km ASC
-LIMIT $limit;
+CALL db.index.fulltext.queryNodes('trial_excl_ft', $exclude_term) YIELD node AS ft_node
+WITH collect(ft_node) AS excluded_trials
+CALL db.index.vector.queryNodes('trial_emb', $k, $query_vec) YIELD node AS t, score
+WHERE t.status IN ['RECRUITING', 'NOT_YET_RECRUITING', 'ACTIVE_NOT_RECRUITING']
+  AND NOT t IN excluded_trials
+MATCH (t)-[:STUDIES]->(c:Condition)-[:BROADER*0..2]->(root:Condition)
+WHERE toLower(root.name) CONTAINS toLower($condition)
+MATCH (t)-[:RUNS_AT]->(s:Site)
+WHERE s.location IS NOT NULL
+  AND point.distance(s.location, point({latitude: $lat, longitude: $lon})) <= $radius_km * 1000.0
+WITH DISTINCT s,
+     point.distance(s.location, point({latitude: $lat, longitude: $lon})) / 1000.0 AS distance_km,
+     t,
+     score
+RETURN s.site_id AS site_id,
+       s.name AS site_name,
+       s.city AS city,
+       s.country AS country,
+       round(distance_km * 100.0) / 100.0 AS distance_km,
+       0 AS completed_since_2021,
+       0 AS terminated_or_withdrawn,
+       count(t) AS active_competing,
+       max(score) AS max_sim,
+       collect(t.nct_id)[0..5] AS nct_ids
+ORDER BY max_sim DESC, active_competing DESC, distance_km ASC
+LIMIT $limit

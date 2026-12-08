@@ -59,3 +59,15 @@ def run_embed(
     out_ids.write_text(json.dumps(ids), encoding="utf-8")
     console.print(f"Saved {embeddings.shape[0]} embeddings ({embeddings.shape[1]}-dim).")
     return {"count": len(ids), "dim": int(embeddings.shape[1]), "skipped": False}
+
+
+def embed_phrase(phrase: str, cfg: Config) -> list[float]:
+    """Embed a single query phrase on CPU and return a normalized float list."""
+    model = SentenceTransformer(cfg.embedding_model, device="cpu", local_files_only=True)
+    model.max_seq_length = cfg.embedding_max_tokens
+    vec = model.encode(
+        [phrase],
+        normalize_embeddings=True,
+        convert_to_numpy=True,
+    )[0].astype(np.float32)
+    return vec.tolist()

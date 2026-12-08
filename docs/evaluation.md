@@ -30,3 +30,9 @@ Measured on 8,322 unique trials in `data/processed/trials.jsonl`:
   1. *False positive*: `Cleveland Clinic` merged with `University Hospital Cleveland Medical Center` (Cleveland) — shared rare token `cleveland` within 1 km.
   2. *False positive*: `Unity Hospital` merged with `Virginia Piper Cancer Institute Mercy Hospital-Unity Campus` (Fridley) — shared rare token `unity` within 1 km.
   3. *False negative (missed merge)*: `Washington University-School of Medicine /ID# 221399` vs `Washington University` (St Louis) — `university` stripped as generic, and `id`/`221399` differed or coords > 1 km.
+
+## Store
+
+- **Full store** (`store/trialmap_full.rl`, gitignored): **172.25 MB**, built in **198.3 s** (8,322 `Trial`, 24,837 `Site`, 140,177 `RUNS_AT` links).
+- **Demo store** (`store/trialmap_demo.rl`, committed): **37.12 MB** (< 45 MB limit), built in **37.1 s** (capped at 900 `Trial`, 8,766 `Site`, 1,883 `Condition`, 1,257 `Intervention`, 408 `Sponsor`, 38,201 `RUNS_AT` links). Single self-contained `.rl` file (no sidecars required).
+- **G1 read-only query** (Boston 50 km graph+geo, `relate --read-only`): **84.8 ms** (`elapsed_ms`).

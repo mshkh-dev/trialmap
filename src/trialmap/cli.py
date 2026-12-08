@@ -8,7 +8,9 @@ import typer
 from rich.console import Console
 
 from trialmap.config import load_config
+from trialmap.embed import run_embed
 from trialmap.ingest import count_trials, ingest_trials
+from trialmap.load import run_load
 from trialmap.normalize import normalize_trials
 from trialmap.sites import run_site_resolution
 
@@ -60,6 +62,23 @@ def sites(config: Path = typer.Option(Path("config.yaml"), help="Path to config.
         f"{stats['canonical_sites']} canonical sites, "
         f"{stats['trial_site_links']} trial-site links."
     )
+
+
+@app.command()
+def build(
+    config: Path = typer.Option(Path("config.yaml"), help="Path to config.yaml"),
+    demo: bool = typer.Option(False, "--demo", help="Build demo store only"),
+    force: bool = typer.Option(False, "--force", help="Rebuild existing outputs"),
+    demo_cap: int = typer.Option(900, help="Max trials in demo store"),
+) -> None:
+    """Run normalize -> sites -> embed -> load."""
+    cfg = load_config(config)
+    if force or not (cfg.paths.processed / "trials.jsonl").exists():
+        normalize_trials(cfg)
+    if force or not (cfg.paths.processed / "sites.jsonl").exists():
+        run_site_resolution(cfg)
+    run_embed(cfg, force=force)
+    run_load(cfg, demo=demo, demo_trial_cap=demo_cap if demo else None, force=force)
 
 
 if __name__ == "__main__":

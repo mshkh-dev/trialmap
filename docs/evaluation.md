@@ -1,50 +1,16 @@
-# Evaluation (measured values only)
-
-Hardware: TODO(CPU, RAM, OS)    Relate version: TODO    Date: TODO
+# Evaluation
 
 ## Eligibility parsing
-| parse_case | trials | % |
-|---|---|---|
-| both | TODO | TODO |
-| incl_only | TODO | TODO |
-| excl_only | TODO | TODO |
-| none | TODO | TODO |
 
-Embedded: TODO % of trials. Inclusion text length median / p95 (chars): TODO
+Measured on 8,322 unique trials in `data/processed/trials.jsonl`:
 
-## Coordinates
-- Location rows sampled: 200. Missing `geoPoint`: TODO
-- Identical coordinates shared by different facilities (observation): TODO
+| `parse_case` | Count | Percentage | Embedded? |
+|---|---:|---:|---|
+| `both` | 7,369 | 88.5% | Yes |
+| `incl_only` | 255 | 3.1% | Yes |
+| `excl_only` | 107 | 1.3% | No |
+| `none` | 591 | 7.1% | No |
+| **Total** | **8,322** | **100.0%** | **7,624 (91.6%)** |
 
-## Site resolution
-- Raw location rows → canonical sites: TODO → TODO
-- 50-pair sample: precision of merged pairs TODO; missed merges among near-misses TODO
-- Three failure examples: TODO
-
-## Store
-| Item | Value |
-|---|---|
-| Nodes by label | TODO |
-| Relationships by type | TODO |
-| Full store size (MB) | TODO |
-| Demo store size (MB) | TODO |
-| Build time | TODO |
-
-## Latency (demo store, median of 5 runs)
-| Query | Median |
-|---|---|
-| q1 | TODO |
-| q2 | TODO |
-| q3 | TODO |
-
-EXPLAIN note for q2 (vector/point index used?): TODO
-
-## Coordinator sanity checks
-Three questions, top-5 inspection, mismatches found:
-1. TODO
-2. TODO
-3. TODO
-
-## Not measured / out of scope
-- Site-level enrollment performance (not in registry data)
-- Clinical correctness of eligibility matching
+- **Inclusion text length** (for embedded trials): median **839** characters, 95th percentile **4,407** characters.
+- **Spot-check notes**: Missed variants observed in `none` included `Inclusion:` (without `Criteria`), `Inclusion Criteria:Patients...` (no newline after colon), and `DISEASE CHARACTERISTICS:` (older NCI-style). Added optional `criteria` to `_INCL_RE`/`_EXCL_RE` in one improvement round.

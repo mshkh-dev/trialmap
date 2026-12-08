@@ -8,7 +8,7 @@ Deadline: Fri 2026-12-11 18:00 PT = Sat 2026-12-12 07:30 IST. Target submit: Fri
 |---|---|---|---|
 | 0 Setup & discovery | done | PASS | Relate v1.5.0 + `relate-db` 1.5.0 installed; Cypher syntax verified in `docs/relate-notes.md`; CT.gov sample fetched (`ancestors` present in `conditionBrowseModule`). |
 | 1 Ingest | done | PASS | `lung cancer` only: 12,057 raw count, 8,322 studies written (27 requests; `COMPLETED` filtered >= 2021-01-01). |
-| 2 Normalize + eligibility | todo | parse coverage measured | |
+| 2 Normalize + eligibility | done | PASS | 8,322 unique trials normalized; 91.6% (7,624) embedded (`both` 7,369, `incl_only` 255, `excl_only` 107, `none` 591); 8/8 eligibility tests pass. |
 | 3 Site resolution (3 h max) | todo | precision on 50 pairs recorded | |
 | 4 Embed + load | todo | G1: demo store < 50 MB, geo+graph query works | |
 | 5 Queries + tests | todo | G2: pre-filtered vector query works | |

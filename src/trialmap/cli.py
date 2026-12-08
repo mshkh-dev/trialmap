@@ -9,6 +9,7 @@ from rich.console import Console
 
 from trialmap.config import load_config
 from trialmap.ingest import count_trials, ingest_trials
+from trialmap.normalize import normalize_trials
 
 app = typer.Typer(help="TrialMap: Clinical-trial site feasibility graph on Relate.")
 console = Console()
@@ -30,6 +31,21 @@ def ingest(config: Path = typer.Option(Path("config.yaml"), help="Path to config
         f"Ingest complete: {stats['requests']} requests, "
         f"{stats['studies_written']} studies written, "
         f"{stats['skipped_areas']} area/status pairs skipped (cached)."
+    )
+
+
+@app.command()
+def normalize(config: Path = typer.Option(Path("config.yaml"), help="Path to config.yaml")) -> None:
+    """Normalize raw JSONL studies and parse eligibility criteria."""
+    cfg = load_config(config)
+    stats = normalize_trials(cfg)
+    console.print(f"Normalized {stats['total']} unique trials.")
+    console.print(f"Parse cases: {stats['parse_cases']}")
+    console.print(f"Missing field counts: {stats['missing_counts']}")
+    console.print(
+        f"Embedded: {stats['embedded_count']} | "
+        f"Median incl chars: {stats['median_incl_chars']} | "
+        f"P95 incl chars: {stats['p95_incl_chars']}"
     )
 
 

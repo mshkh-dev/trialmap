@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trialmap"
+version = "0.1.0"
+description = "Clinical-trial site feasibility graph on Relate by Neo4j"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+  "relate-db",
+  "requests",
+  "pyyaml",
+  "rich",
+  "typer",
+  "numpy",
+  "sentence-transformers",
+  "pytest",
+]
+
+[project.scripts]
+trialmap = "trialmap.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

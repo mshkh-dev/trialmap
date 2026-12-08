@@ -1,0 +1,24 @@
+# TrialMap configuration
+areas:                      # ClinicalTrials.gov query.cond terms; narrow if total > ~15000 trials
+  - "lung cancer"
+  - "breast cancer"
+statuses:
+  - RECRUITING
+  - NOT_YET_RECRUITING
+  - ACTIVE_NOT_RECRUITING
+  - COMPLETED
+  - TERMINATED
+  - WITHDRAWN
+completed_since: "2021-01-01"
+page_size: 500              # verify limits in Phase 0
+sleep_seconds: 0.3
+embedding_model: "sentence-transformers/all-MiniLM-L6-v2"
+embedding_dim: 384
+embedding_max_tokens: 256   # model-dependent; document truncation
+demo_area: "lung cancer"
+demo_max_mb: 45
+paths:
+  raw: data/raw
+  processed: data/processed
+  full_store: store/trialmap_full.rl
+  demo_store: store/trialmap_demo.rl

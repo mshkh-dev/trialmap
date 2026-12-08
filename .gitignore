@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+*.egg-info/
+.pytest_cache/
+data/raw/
+data/processed/
+store/trialmap_full.rl
+store/*.tmp
+# NOTE: do NOT ignore .relate/ — Relate may keep a sidecar directory next to a store;
+# Phase 4/G4 verify whether the committed demo store needs it to open from a clean clone.
+*.npy
+.cache/
+.DS_Store
+.codegraph/

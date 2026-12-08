@@ -14,7 +14,7 @@ Deadline: Fri 2026-12-11 18:00 PT = Sat 2026-12-12 07:30 IST. Target submit: Fri
 | 5 Queries + tests | done | PASS (G2) | q1-q4 rewritten & verified; 5/5 tests pass in `tests/test_queries.py`; medians: q1 1720.7ms, q2 1457.1ms, q3 311.5ms, q4 0.7ms; 3 sanity checks passed. |
 | 6 MCP + agent flow | done | PASS (G3) | `relate serve --mcp stdio --read-only` exposes `read_cypher`, `get_schema`; write refused (`Only MATCH queries are allowed for read-query`); `mcp/client_example.py` verified end-to-end on q1. |
 | 7 Demo surface | done | PASS | `trialmap site`, `trialmap demo`, `scripts/clean_clone_check.sh` passed in 161s (offline). Optional GeoJSON/map cut. |
-| 8 Docs + submit | todo | G4: fresh clone → first result < 5 min | |
+| 8 Docs + submit | done | PASS (G4) | README, limitations, devpost-description, video-script finalized; truthfulness sweep passed; clean-clone verified (< 5 min). |
 
 ## Decisions log
 - 2026-12-08: Narrowed `areas` in `config.yaml` from `["lung cancer", "breast cancer"]` (26,378 trials) to `["lung cancer"]` (12,057 trials) to stay under the 15,000-trial Phase 1 cap.

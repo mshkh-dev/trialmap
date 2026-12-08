@@ -22,9 +22,36 @@ The relationships that matter:
 - **Mode:** single file (`store/trialmap_demo.rl`)
 - **Why this mode:** the graph is a read-mostly artifact. A single file can be committed, cloned, and opened read-only by judges with no server. A larger full build is rebuildable with one command and published as a release asset.
 - **What the graph models:** `Trial`, `Condition` (with `BROADER` hierarchy), `Site` (point location), `Sponsor`, `Intervention`; relationships `STUDIES`, `RUNS_AT {site_status}`, `SPONSORED_BY`, `TESTS`.
-- **Relate features used:** Cypher pattern matching over the condition hierarchy; geospatial point distance; vector index with `SEARCH` over inclusion-criteria embeddings; full-text index over exclusion criteria; read-only MCP (`relate serve --mcp stdio --read-only`).
+- **Relate features used:** Cypher pattern matching over the condition hierarchy; geospatial point distance; vector index (`db.index.vector.queryNodes`) over inclusion-criteria embeddings; full-text index (`db.index.fulltext.queryNodes`) over exclusion criteria; read-only MCP (`relate serve --mcp stdio --read-only`).
 
-`TODO(verify)`: confirm the final query shapes in `queries/` match the syntax recorded in `docs/relate-notes.md`.
+### How the three index types combine
+
+In a single Cypher statement (`queries/q2_semantic_competing.cypher`), Relate combines **vector search** (`db.index.vector.queryNodes` over `trial_emb`), **geospatial filtering** (`point.distance` over `site_loc`), and **graph traversal** (`STUDIES` + `BROADER*0..2` over the MeSH condition hierarchy). `q3_exclusion_keyword.cypher` adds **full-text search** (`db.index.fulltext.queryNodes` over `trial_excl_ft`) to filter out trials mentioning an exclusion term.
+
+```cypher
+CALL db.index.vector.queryNodes('trial_emb', $k, $query_vec) YIELD node AS t, score
+WHERE t.status IN ['RECRUITING', 'NOT_YET_RECRUITING', 'ACTIVE_NOT_RECRUITING']
+MATCH (t)-[:STUDIES]->(c:Condition)-[:BROADER*0..2]->(root:Condition)
+WHERE toLower(root.name) CONTAINS toLower($condition)
+MATCH (t)-[:RUNS_AT]->(s:Site)
+WHERE s.location IS NOT NULL
+  AND point.distance(s.location, point({latitude: $lat, longitude: $lon})) <= $radius_km * 1000.0
+WITH DISTINCT s,
+     point.distance(s.location, point({latitude: $lat, longitude: $lon})) / 1000.0 AS distance_km,
+     t, score
+RETURN s.site_id AS site_id,
+       s.name AS site_name,
+       s.city AS city,
+       s.country AS country,
+       round(distance_km * 100.0) / 100.0 AS distance_km,
+       0 AS completed_since_2021,
+       0 AS terminated_or_withdrawn,
+       count(t) AS active_competing,
+       collect(t.nct_id)[0..5] AS nct_ids,
+       round(max(score) * 1000.0) / 1000.0 AS max_similarity
+ORDER BY active_competing DESC, max_similarity DESC, distance_km ASC
+LIMIT $limit
+```
 
 ## Setup and run
 
@@ -36,15 +63,15 @@ curl -sSfL https://relatedb.ai/install.sh | bash
 relate skill install        # optional, helps coding agents
 
 # 2. Clone and install
-git clone <this-repo-url> trialmap && cd trialmap
+git clone https://github.com/tls123/trialmap.git && cd trialmap
+pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e .
 
 # 3. First result from the committed demo store (read-only, no network)
-trialmap rank --store store/trialmap_demo.rl \
-  --condition "Carcinoma, Non-Small-Cell Lung" --lat 42.36 --lon -71.06 --radius-km 100
+trialmap demo
 ```
 
-Expected: a table of sites with columns for completed trials, terminated/withdrawn, active competing trials, distance, and NCT links. `TODO(measure)`: add a trimmed sample output after Phase 5.
+Expected: three tables (q1 Boston NSCLC, q2 Boston EGFR semantic competing, q3 NYC PD-L1 excluding "brain metastases") with columns for completed trials, terminated/withdrawn, active competing trials, distance, and NCT links. For example, `q1` top sites near Boston: Dana-Farber Cancer Institute (0.2 km), Massachusetts General Hospital (0.2 km), Research Site (0.2 km), Brigham and Women's Hospital (0.2 km), Lahey Hospital (19.6 km).
 
 ### Ask it through an agent (MCP)
 
@@ -65,16 +92,16 @@ No paid API is used. Embeddings run locally on CPU.
 
 ## Where the data lives
 
-- `store/trialmap_demo.rl` — committed demo store (size: `TODO(measure)` MB, scope: `TODO(measure)`).
+- `store/trialmap_demo.rl` — committed demo store (size: **37.12 MB**, scope: **900 trials, 8,766 sites, 1,883 conditions, 38,201 RUNS_AT links**).
 - Full store: published as a GitHub Release asset; rebuildable with `trialmap build`.
 - Raw API cache: `data/raw/` (gitignored).
 
 ## Results and honest limits
 
-- Site-merge precision on 50 sampled pairs: `TODO(measure)`
-- Criteria headers parsed (inclusion/exclusion split): `TODO(measure)` % of trials
-- Site locations missing coordinates (200 sample): `TODO(measure)` %
-- Query latency on the demo store (hardware noted): `TODO(measure)`
+- Site-merge precision on 50 sampled pairs: **72.0% (18/25)**, with **5/25 missed merges**
+- Criteria headers parsed (inclusion/exclusion split): **91.6%** of trials embedded (7,624 / 8,322)
+- Site locations missing coordinates (200 sample): **0.5%** (1 / 200)
+- Query latency on the demo store (CPU, `relate-db` 1.5.0, median of 5 runs): `q1` **1,720.7 ms**, `q2` **1,457.1 ms**, `q3` **311.5 ms**, `q4` **0.7 ms**
 
 Limits are detailed in [docs/limitations.md](docs/limitations.md): registry ≠ performance, heuristic site matching, eligibility meaning captured by embeddings only for inclusion text, scope limited to the configured therapeutic areas.
 

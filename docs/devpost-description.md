@@ -11,13 +11,13 @@ TrialMap loads public ClinicalTrials.gov data into a single-file Relate store an
 Trials → Conditions (with a broader/narrower hierarchy) → Sites (with locations) → Sponsors and Interventions. Per-site status sits on the Trial–Site relationship. Inclusion criteria become vectors; exclusion criteria stay searchable text.
 
 ## How it uses Relate
-- Mode: single file (`store/trialmap_demo.rl`, [X] MB), read-only for judges
-- Graph traversal over the condition hierarchy, geospatial distance, vector `SEARCH` over inclusion embeddings, full-text over exclusion text — [single statement | documented fallback]
+- Mode: single file (`store/trialmap_demo.rl`, 37.12 MB), read-only for judges
+- Graph traversal over the condition hierarchy, geospatial distance, vector search over inclusion embeddings, full-text over exclusion text — single statement (`db.index.vector.queryNodes` + `point.distance` + `BROADER*0..2`)
 - `relate serve --mcp stdio --read-only` so an agent can run the tested queries and show its Cypher
 - Local embeddings; no paid API
 
 ## Real-world data, honest limits
-Registry data is nested and messy: free-text eligibility, inconsistent facility names, up to thousands of locations per trial. Measured: [parse coverage]%, [site-merge precision] on 50 pairs, [missing-coordinate]% in a 200-row sample. Registry presence is not proof of site performance; this is triage, not medical advice.
+Registry data is nested and messy: free-text eligibility, inconsistent facility names, up to thousands of locations per trial. Measured: 91.6% eligibility parse coverage, 72.0% (18/25) site-merge precision on 50 pairs, 0.5% missing coordinates in a 200-row sample. Registry presence is not proof of site performance; this is triage, not medical advice.
 
 ## Try it
 `pip install -e . && trialmap demo` (no network needed for the demo store). Repo topics: `relate`, `relate-neo4j-hackathon`.

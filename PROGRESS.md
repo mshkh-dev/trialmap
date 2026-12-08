@@ -6,7 +6,7 @@ Deadline: Fri 2026-12-11 18:00 PT = Sat 2026-12-12 07:30 IST. Target submit: Fri
 
 | Phase | Status | Gate | Measured results / notes |
 |---|---|---|---|
-| 0 Setup & discovery | todo | relate runs; relate-notes.md written | |
+| 0 Setup & discovery | done | PASS | Relate v1.5.0 + `relate-db` 1.5.0 installed; Cypher syntax verified in `docs/relate-notes.md`; CT.gov sample fetched (`ancestors` present in `conditionBrowseModule`). |
 | 1 Ingest | todo | counts recorded; scope chosen | |
 | 2 Normalize + eligibility | todo | parse coverage measured | |
 | 3 Site resolution (3 h max) | todo | precision on 50 pairs recorded | |

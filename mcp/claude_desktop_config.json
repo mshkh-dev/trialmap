@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "trialmap": {
+      "command": "relate",
+      "args": [
+        "serve",
+        "--mcp",
+        "stdio",
+        "--database",
+        "/ABSOLUTE/PATH/TO/trialmap/store/trialmap_demo.rl",
+        "--read-only"
+      ]
+    }
+  }
+}

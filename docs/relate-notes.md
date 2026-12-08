@@ -67,3 +67,8 @@ Verified against `data/samples/study_sample.json` (1 recruiting lung-cancer stud
   - `protocolSection.statusModule.whyStopped`: missing on a `RECRUITING` study (only present on stopped studies).
   - `protocolSection.armsInterventionsModule.interventions[]`: missing on this sample study (e.g., observational/no-intervention study).
 - **MeSH ancestors**: `derivedSection.conditionBrowseModule` contains keys `['meshes', 'ancestors']` — **Yes**, ancestor terms are included.
+
+## MCP Server (`relate serve --mcp stdio --read-only`)
+- **Tools exposed**: `['read_cypher', 'get_schema']`
+- **`read_cypher` arguments**: `statement` (string), `parameters` (optional object)
+- **Write refusal**: Sending `CREATE (:Test {x: 1})` via `read_cypher` returns `isError: true` with text `"Only MATCH queries are allowed for read-query"`.

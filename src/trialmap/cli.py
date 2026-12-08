@@ -10,6 +10,7 @@ from rich.console import Console
 from trialmap.config import load_config
 from trialmap.ingest import count_trials, ingest_trials
 from trialmap.normalize import normalize_trials
+from trialmap.sites import run_site_resolution
 
 app = typer.Typer(help="TrialMap: Clinical-trial site feasibility graph on Relate.")
 console = Console()
@@ -46,6 +47,18 @@ def normalize(config: Path = typer.Option(Path("config.yaml"), help="Path to con
         f"Embedded: {stats['embedded_count']} | "
         f"Median incl chars: {stats['median_incl_chars']} | "
         f"P95 incl chars: {stats['p95_incl_chars']}"
+    )
+
+
+@app.command()
+def sites(config: Path = typer.Option(Path("config.yaml"), help="Path to config.yaml")) -> None:
+    """Resolve raw location rows into canonical sites."""
+    cfg = load_config(config)
+    stats = run_site_resolution(cfg)
+    console.print(
+        f"Site resolution complete: {stats['raw_locations']} raw rows -> "
+        f"{stats['canonical_sites']} canonical sites, "
+        f"{stats['trial_site_links']} trial-site links."
     )
 
 

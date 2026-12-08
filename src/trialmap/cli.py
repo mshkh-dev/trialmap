@@ -168,5 +168,103 @@ def rank(
     console.print("[dim]Registry triage only — not medical advice. Verify at ClinicalTrials.gov.[/dim]")
 
 
+@app.command()
+def site(
+    site_id: str = typer.Argument(..., help="Canonical site_id to inspect"),
+    store: Path = typer.Option(Path("store/trialmap_demo.rl"), help="Path to Relate store"),
+    limit: int = typer.Option(20, help="Max status groups to return"),
+) -> None:
+    """Explain view for a single canonical site (trials by status, merged raw names)."""
+    db = relate.connect(str(store), read_only=True)
+    meta_rows = list(
+        db.execute(
+            "MATCH (s:Site {site_id: $site_id}) "
+            "RETURN s.name AS name, s.city AS city, s.country AS country, "
+            "s.merged_count AS merged_count, s.raw_names AS raw_names",
+            {"site_id": site_id},
+        )
+    )
+    if not meta_rows:
+        db.close()
+        console.print(f"[red]Site not found:[/red] {site_id}")
+        raise typer.Exit(code=1)
+
+    meta = meta_rows[0]
+    cypher = Path("queries/q4_site_profile.cypher").read_text(encoding="utf-8")
+    rows = list(db.execute(cypher, {"site_id": site_id, "limit": limit}))
+    db.close()
+
+    console.print(
+        f"[bold]{meta.get('name')}[/bold] ({meta.get('city')}, {meta.get('country')}) "
+        f"[dim]site_id={site_id}[/dim]"
+    )
+    console.print(f"Merged raw records: {meta.get('merged_count', 1)}")
+    raw_names = meta.get("raw_names") or []
+    if raw_names:
+        console.print("Raw names: " + "; ".join(str(x) for x in raw_names[:10]))
+
+    table = Table(title="Trials by Status")
+    table.add_column("Status")
+    table.add_column("Count", justify="right")
+    table.add_column("Sample NCTs")
+    for r in rows:
+        ncts = ", ".join(r.get("nct_ids") or [])
+        table.add_row(str(r.get("status", "")), str(r.get("trial_count", 0)), ncts)
+    console.print(table)
+    console.print("[dim]Registry triage only — not medical advice. Verify at ClinicalTrials.gov.[/dim]")
+
+
+@app.command()
+def demo(
+    store: Path = typer.Option(Path("store/trialmap_demo.rl"), help="Path to Relate demo store"),
+    config: Path = typer.Option(Path("config.yaml"), help="Path to config.yaml"),
+) -> None:
+    """Run the three canonical coordinator questions against the read-only demo store."""
+    console.rule("[bold cyan]1. Site Evidence: NSCLC within 50 km of Boston (q1)[/bold cyan]")
+    rank(
+        store=store,
+        condition="non-small cell lung",
+        lat=42.3601,
+        lon=-71.0589,
+        radius_km=50.0,
+        like=None,
+        exclude_term=None,
+        limit=5,
+        k=200,
+        show_cypher=True,
+        config=config,
+    )
+
+    console.rule("[bold cyan]2. Semantic Competing Trials: EGFR mutant, Boston 50 km (q2)[/bold cyan]")
+    rank(
+        store=store,
+        condition="non-small cell lung",
+        lat=42.3601,
+        lon=-71.0589,
+        radius_km=50.0,
+        like="stage IIIB/IV EGFR mutant",
+        exclude_term=None,
+        limit=5,
+        k=200,
+        show_cypher=False,
+        config=config,
+    )
+
+    console.rule("[bold cyan]3. Exclusion Keyword Filter: PD-L1 NSCLC, exclude 'brain metastases', NYC 50 km (q3)[/bold cyan]")
+    rank(
+        store=store,
+        condition="non-small cell lung",
+        lat=40.7128,
+        lon=-74.0060,
+        radius_km=50.0,
+        like="PD-L1 positive advanced NSCLC",
+        exclude_term="brain metastases",
+        limit=5,
+        k=200,
+        show_cypher=False,
+        config=config,
+    )
+
+
 if __name__ == "__main__":
     app()

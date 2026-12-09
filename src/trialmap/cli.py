@@ -154,21 +154,52 @@ def conditions(
     console.print(table)
 
 
+def _resolve_city(db: object, city: str) -> tuple[float, float]:
+    """Resolve a city name to (lat, lon) from Site nodes in the store."""
+    rows = list(
+        db.execute(
+            "MATCH (s:Site) "
+            "WHERE toLower(s.city) = toLower($city) AND s.location IS NOT NULL "
+            "RETURN s.city AS city, s.country AS country, "
+            "avg(s.location.latitude) AS lat, avg(s.location.longitude) AS lon, count(s) AS n",
+            {"city": city},
+        )
+    )
+    if not rows:
+        console.print(f"[red]Error:[/red] No site found for city '{city}' in store.")
+        raise typer.Exit(code=2)
+    if len(rows) > 1:
+        console.print(f"[red]Error:[/red] Multiple distinct places match '{city}':")
+        for r in rows:
+            console.print(f"  - {r['city']}, {r['country']} ({r['n']} sites, {r['lat']:.4f}, {r['lon']:.4f})")
+        raise typer.Exit(code=2)
+    return float(rows[0]["lat"]), float(rows[0]["lon"])
+
+
 @app.command()
 def rank(
-    store: Path = typer.Option(Path("store/trialmap_demo.rl"), help="Path to Relate store"),
-    condition: str = typer.Option("lung cancer", help="Condition substring"),
-    lat: float = typer.Option(..., help="Latitude"),
-    lon: float = typer.Option(..., help="Longitude"),
-    radius_km: float = typer.Option(50.0, help="Search radius in km"),
-    like: str | None = typer.Option(None, help="Inclusion criteria phrase for semantic search"),
-    exclude_term: str | None = typer.Option(None, help="Full-text exclusion keyword to filter out"),
-    limit: int = typer.Option(10, help="Max sites to return"),
-    k: int = typer.Option(200, help="Top-k vector candidates"),
+    store: Path = typer.Option(Path("store/trialmap_demo.rl"), "--store", help="Path to Relate store"),
+    condition: str = typer.Option(..., "--condition", help="Condition substring"),
+    lat: float | None = typer.Option(None, "--lat", help="Latitude"),
+    lon: float | None = typer.Option(None, "--lon", help="Longitude"),
+    city: str | None = typer.Option(None, "--city", help="City name to resolve from store"),
+    radius_km: float = typer.Option(50.0, "--radius", "--radius-km", help="Search radius in km"),
+    like: str | None = typer.Option(None, "--like", help="Inclusion criteria phrase for semantic search"),
+    exclude_term: str | None = typer.Option(None, "--exclude", "--exclude-term", help="Full-text exclusion keyword to filter out"),
+    limit: int = typer.Option(10, "--limit", help="Max sites to return"),
+    k: int = typer.Option(200, "--k", help="Top-k vector candidates"),
     show_cypher: bool = typer.Option(False, "--show-cypher", help="Print Cypher and parameters"),
-    config: Path = typer.Option(Path("config.yaml"), help="Path to config.yaml"),
+    config: Path = typer.Option(Path("config.yaml"), "--config", help="Path to config.yaml"),
 ) -> None:
     """Rank candidate trial sites using verified Cypher templates."""
+    if city is None and (lat is None or lon is None):
+        console.print("[red]Error:[/red] Provide either --city or both --lat and --lon.")
+        raise typer.Exit(code=2)
+
+    db = relate.connect(str(store), read_only=True)
+    if city is not None and (lat is None or lon is None):
+        lat, lon = _resolve_city(db, city)
+
     cfg = load_config(config)
     params: dict[str, object] = {
         "lat": lat,
@@ -199,7 +230,6 @@ def rank(
         }
         console.print(f"[bold]Params:[/bold] {safe_params}")
 
-    db = relate.connect(str(store), read_only=True)
     if not _check_condition_exists(db, condition, store):
         db.close()
         return

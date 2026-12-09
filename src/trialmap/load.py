@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import random
 import time
 from pathlib import Path
 from typing import Any
@@ -67,27 +68,58 @@ def run_load(
         for line in f:
             trials.append(json.loads(line))
 
+    # Load sites and trial_sites
+    with open(cfg.paths.processed / "sites.jsonl", "r", encoding="utf-8") as f:
+        all_sites = [json.loads(line) for line in f]
+
+    if demo and cfg.demo_region:
+        reg = cfg.demo_region
+        min_lat, max_lat = float(reg["min_lat"]), float(reg["max_lat"])
+        min_lon, max_lon = float(reg["min_lon"]), float(reg["max_lon"])
+        region_sids = {
+            s["site_id"]
+            for s in all_sites
+            if s.get("location")
+            and s["location"].get("lat") is not None
+            and s["location"].get("lon") is not None
+            and min_lat <= float(s["location"]["lat"]) <= max_lat
+            and min_lon <= float(s["location"]["lon"]) <= max_lon
+        }
+    else:
+        region_sids = {s["site_id"] for s in all_sites}
+
+    with open(cfg.paths.processed / "trial_sites.jsonl", "r", encoding="utf-8") as f:
+        all_ts = [json.loads(line) for line in f if (not demo or not cfg.demo_region or json.loads(line)["site_id"] in region_sids)]
+
+    if demo and cfg.demo_region:
+        region_tids = {ts["trial_id"] for ts in all_ts}
+        trials = [t for t in trials if t["nct_id"] in region_tids]
+
     if demo and demo_trial_cap is not None and len(trials) > demo_trial_cap:
-        trials = trials[:demo_trial_cap]
+        rng = random.Random(42)
+        by_status: dict[str, list[dict[str, Any]]] = {}
+        for t in trials:
+            by_status.setdefault(str(t.get("status", "")), []).append(t)
+        total = len(trials)
+        sampled: list[dict[str, Any]] = []
+        for status, group in sorted(by_status.items()):
+            cap = max(1, round(demo_trial_cap * len(group) / total))
+            if len(group) > cap:
+                sampled.extend(rng.sample(group, cap))
+            else:
+                sampled.extend(group)
+        trials = sampled[:demo_trial_cap] if len(sampled) > demo_trial_cap else sampled
 
     allowed_tids = {t["nct_id"] for t in trials}
 
-    # Load sites and trial_sites
     trial_sites: list[dict[str, Any]] = []
     allowed_sids: set[str] = set()
-    with open(cfg.paths.processed / "trial_sites.jsonl", "r", encoding="utf-8") as f:
-        for line in f:
-            ts = json.loads(line)
-            if ts["trial_id"] in allowed_tids:
-                trial_sites.append(ts)
-                allowed_sids.add(ts["site_id"])
+    for ts in all_ts:
+        if ts["trial_id"] in allowed_tids and ts["site_id"] in region_sids:
+            trial_sites.append(ts)
+            allowed_sids.add(ts["site_id"])
 
-    sites: list[dict[str, Any]] = []
-    with open(cfg.paths.processed / "sites.jsonl", "r", encoding="utf-8") as f:
-        for line in f:
-            s = json.loads(line)
-            if s["site_id"] in allowed_sids:
-                sites.append(s)
+    sites: list[dict[str, Any]] = [s for s in all_sites if s["site_id"] in allowed_sids]
 
     db = relate.connect(str(store_path))
     _create_indexes(db, cfg.embedding_dim)

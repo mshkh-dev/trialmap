@@ -21,3 +21,8 @@ paths:
   processed: data/processed
   full_store: store/trialmap_full.rl
   demo_store: store/trialmap_demo.rl
+demo_region:
+  min_lat: 40.0
+  max_lat: 43.0
+  min_lon: -75.0
+  max_lon: -70.0

@@ -30,6 +30,7 @@ class Config:
     demo_area: str
     demo_max_mb: int
     paths: PathsConfig
+    demo_region: dict[str, float] | None = None
 
 
 def load_config(path: str | Path = "config.yaml") -> Config:
@@ -71,4 +72,5 @@ def load_config(path: str | Path = "config.yaml") -> Config:
         demo_area=str(data.get("demo_area", "lung cancer")),
         demo_max_mb=int(data.get("demo_max_mb", 45)),
         paths=paths,
+        demo_region=data.get("demo_region"),
     )

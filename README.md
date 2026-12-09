@@ -63,11 +63,17 @@ relate skill install        # optional, helps coding agents
 
 # 2. Clone and install
 git clone https://github.com/mshkh-dev/trialmap.git && cd trialmap
+python3 -m venv .venv
+source .venv/bin/activate        # bash/zsh (or `source .venv/bin/activate.fish` for fish)
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e .
+```
 
+If you did not activate the venv, use `python -m trialmap ...` or `.venv/bin/trialmap ...`.
+
+```bash
 # 3. First result from the committed demo store (read-only, no network)
-trialmap demo
+python -m trialmap demo
 ```
 
 Expected: three tables (q1 Boston NSCLC, q2 Boston EGFR semantic competing, q3 NYC PD-L1 excluding "brain metastases") with columns for completed trials, terminated/withdrawn, active competing trials, distance, and NCT links. For example, `q1` top sites near Boston: Dana-Farber Cancer Institute (0.2 km), Massachusetts General Hospital (0.2 km), Research Site (0.2 km), Brigham and Women's Hospital (0.2 km), Lahey Hospital (19.6 km).

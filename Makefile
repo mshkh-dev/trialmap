@@ -4,22 +4,22 @@ setup:
 	pip install -e .
 
 count:
-	trialmap count
+	python -m trialmap count
 
 ingest:
-	trialmap ingest
+	python -m trialmap ingest
 
 build:
-	trialmap build
+	python -m trialmap build
 
 demo-store:
-	trialmap build --demo
+	python -m trialmap build --demo
 
 test:
 	pytest -q
 
 demo:
-	trialmap demo
+	python -m trialmap demo
 
 serve:
 	relate serve --mcp stdio --database store/trialmap_demo.rl --read-only

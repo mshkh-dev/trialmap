@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 import json
 from pathlib import Path
 
@@ -95,6 +96,57 @@ def embed_text(
     typer.echo(json.dumps(vec))
 
 
+def _check_condition_exists(db: object, condition: str, store: Path) -> bool:
+    """Return True if at least one Condition node matches; otherwise print friendly help."""
+    cnt_rows = list(
+        db.execute(
+            "MATCH (c:Condition) WHERE toLower(c.name) CONTAINS toLower($condition) "
+            "RETURN count(c) AS cnt",
+            {"condition": condition},
+        )
+    )
+    if cnt_rows and cnt_rows[0].get("cnt", 0) > 0:
+        return True
+
+    all_names = [
+        str(r["name"])
+        for r in db.execute("MATCH (c:Condition) RETURN c.name AS name")
+        if r.get("name")
+    ]
+    matches = difflib.get_close_matches(condition, all_names, n=10, cutoff=0.3)
+    console.print(f"No condition matching '{condition}' in this store.")
+    if matches:
+        console.print("Closest conditions: " + ", ".join(matches))
+    hint_word = condition.strip().split()[0] if condition.strip() else condition
+    console.print(f"Run: trialmap conditions --store {store} --like {hint_word}")
+    return False
+
+
+@app.command()
+def conditions(
+    store: Path = typer.Option(Path("store/trialmap_demo.rl"), help="Path to Relate store"),
+    like: str | None = typer.Option(None, help="Case-insensitive substring filter"),
+    limit: int = typer.Option(25, help="Max conditions to return"),
+    json_output: bool = typer.Option(False, "--json", help="Print JSON array of {name, trials}"),
+) -> None:
+    """List condition names in the store with trial counts."""
+    cypher = Path("queries/q5_list_conditions.cypher").read_text(encoding="utf-8")
+    db = relate.connect(str(store), read_only=True)
+    rows = list(db.execute(cypher, {"like": like or "", "limit": limit}))
+    db.close()
+
+    if json_output:
+        typer.echo(json.dumps([{"name": r.get("name"), "trials": r.get("trials")} for r in rows]))
+        return
+
+    table = Table(title="Conditions in Store")
+    table.add_column("Condition")
+    table.add_column("Trials", justify="right")
+    for r in rows:
+        table.add_row(str(r.get("name", "")), str(r.get("trials", 0)))
+    console.print(table)
+
+
 @app.command()
 def rank(
     store: Path = typer.Option(Path("store/trialmap_demo.rl"), help="Path to Relate store"),
@@ -141,6 +193,9 @@ def rank(
         console.print(f"[bold]Params:[/bold] {safe_params}")
 
     db = relate.connect(str(store), read_only=True)
+    if not _check_condition_exists(db, condition, store):
+        db.close()
+        return
     rows = list(db.execute(cypher, params))
     db.close()
 

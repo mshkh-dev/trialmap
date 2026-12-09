@@ -308,54 +308,95 @@ def site(
 
 @app.command()
 def demo(
-    store: Path = typer.Option(Path("store/trialmap_demo.rl"), help="Path to Relate demo store"),
-    config: Path = typer.Option(Path("config.yaml"), help="Path to config.yaml"),
+    store: Path = typer.Option(Path("store/trialmap_demo.rl"), "--store", help="Path to Relate demo store"),
+    config: Path = typer.Option(Path("config.yaml"), "--config", help="Path to config.yaml"),
+    condition: str | None = typer.Option(None, "--condition", help="Condition substring (runs flags-only demo)"),
+    city: str | None = typer.Option(None, "--city", help="City name to resolve from store"),
+    lat: float | None = typer.Option(None, "--lat", help="Latitude"),
+    lon: float | None = typer.Option(None, "--lon", help="Longitude"),
+    radius_km: float = typer.Option(50.0, "--radius", "--radius-km", help="Search radius in km"),
+    like: str | None = typer.Option(None, "--like", help="Inclusion criteria phrase for semantic search"),
+    exclude_term: str | None = typer.Option(None, "--exclude", "--exclude-term", help="Exclusion keyword"),
+    limit: int = typer.Option(5, "--limit", help="Max sites to return"),
+    seek_file: Path = typer.Option(Path("default_seek.yaml"), "--seek-file", help="Path to seek YAML file"),
+    only: str | None = typer.Option(None, "--only", help="Run only the seek with this id"),
+    list_seeks: bool = typer.Option(False, "--list", help="List saved seeks and exit"),
 ) -> None:
-    """Run the three canonical coordinator questions against the read-only demo store."""
-    console.rule("[bold cyan]1. Site Evidence: NSCLC within 50 km of Boston (q1)[/bold cyan]")
-    rank(
-        store=store,
-        condition="non-small cell lung",
-        lat=42.3601,
-        lon=-71.0589,
-        radius_km=50.0,
-        like=None,
-        exclude_term=None,
-        limit=5,
-        k=200,
-        show_cypher=True,
-        config=config,
-    )
+    """Run saved demo seeks or a flags-only query against the read-only demo store."""
+    from trialmap.seek import load_seek_file
 
-    console.rule("[bold cyan]2. Semantic Competing Trials: EGFR mutant, Boston 50 km (q2)[/bold cyan]")
-    rank(
-        store=store,
-        condition="non-small cell lung",
-        lat=42.3601,
-        lon=-71.0589,
-        radius_km=50.0,
-        like="stage IIIB/IV EGFR mutant",
-        exclude_term=None,
-        limit=5,
-        k=200,
-        show_cypher=False,
-        config=config,
+    has_query_flags = any(
+        x is not None for x in (condition, city, lat, lon, like, exclude_term)
     )
+    if has_query_flags:
+        if not condition or (city is None and (lat is None or lon is None)):
+            console.print("[red]Error:[/red] Flags-only demo requires --condition and (--city or --lat/--lon).")
+            raise typer.Exit(code=2)
+        console.rule(f"[bold cyan]1. Site Evidence: {condition} (q1)[/bold cyan]")
+        rank(
+            store=store, condition=condition, lat=lat, lon=lon, city=city,
+            radius_km=radius_km, like=None, exclude_term=None, limit=limit,
+            k=200, show_cypher=True, config=config,
+        )
+        if like:
+            console.rule(f"[bold cyan]2. Semantic Competing Trials: {like} (q2)[/bold cyan]")
+            rank(
+                store=store, condition=condition, lat=lat, lon=lon, city=city,
+                radius_km=radius_km, like=like, exclude_term=None, limit=limit,
+                k=200, show_cypher=False, config=config,
+            )
+        if exclude_term:
+            console.rule(f"[bold cyan]3. Exclusion Keyword Filter: exclude '{exclude_term}' (q3)[/bold cyan]")
+            rank(
+                store=store, condition=condition, lat=lat, lon=lon, city=city,
+                radius_km=radius_km, like=like, exclude_term=exclude_term, limit=limit,
+                k=200, show_cypher=False, config=config,
+            )
+        return
 
-    console.rule("[bold cyan]3. Exclusion Keyword Filter: PD-L1 NSCLC, exclude 'brain metastases', NYC 50 km (q3)[/bold cyan]")
-    rank(
-        store=store,
-        condition="non-small cell lung",
-        lat=40.7128,
-        lon=-74.0060,
-        radius_km=50.0,
-        like="PD-L1 positive advanced NSCLC",
-        exclude_term="brain metastases",
-        limit=5,
-        k=200,
-        show_cypher=False,
-        config=config,
-    )
+    if not seek_file.exists():
+        console.print(
+            f"No seek file at {seek_file}. Run with flags instead, e.g.:\n"
+            "  trialmap demo --condition \"non-small cell lung\" --city Boston --radius 50"
+        )
+        return
+
+    try:
+        seek_cfg = load_seek_file(seek_file)
+    except ValueError as exc:
+        console.print(f"[red]Error:[/red] {exc}")
+        raise typer.Exit(code=2)
+
+    if list_seeks:
+        for s in seek_cfg.seeks:
+            console.print(f"- [bold]{s.id}[/bold] ({s.template}): {s.title}")
+        return
+
+    seeks = seek_cfg.seeks
+    if only:
+        seeks = [s for s in seeks if s.id == only]
+        if not seeks:
+            valid = ", ".join(s.id for s in seek_cfg.seeks)
+            console.print(f"[red]Error:[/red] Seek id '{only}' not found. Valid ids: {valid}")
+            raise typer.Exit(code=2)
+
+    for idx, s in enumerate(seeks):
+        p = s.params
+        console.rule(f"[bold cyan]{s.title}[/bold cyan]")
+        rank(
+            store=store,
+            condition=str(p["condition"]),
+            lat=float(p["lat"]) if p.get("lat") is not None else None,
+            lon=float(p["lon"]) if p.get("lon") is not None else None,
+            city=str(p["city"]) if p.get("city") is not None else None,
+            radius_km=float(p.get("radius_km", 50.0)),
+            like=str(p["like"]) if p.get("like") is not None else None,
+            exclude_term=str(p["exclude"]) if p.get("exclude") is not None else None,
+            limit=int(p.get("limit", 5)),
+            k=200,
+            show_cypher=(idx == 0),
+            config=config,
+        )
 
 
 if __name__ == "__main__":

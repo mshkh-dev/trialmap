@@ -57,3 +57,58 @@ def test_rank_old_flag_aliases(tmp_path: Path) -> None:
     )
     assert res.exit_code == 0, res.output
     assert "Seattle" in res.output
+
+
+def test_demo_list_and_only() -> None:
+    res_list = runner.invoke(app, ["demo", "--list"])
+    assert res_list.exit_code == 0, res_list.output
+    assert "boston-nsclc" in res_list.output
+    assert "boston-egfr" in res_list.output
+    assert "nyc-pdl1" in res_list.output
+
+    res_only = runner.invoke(app, ["demo", "--only", "boston-nsclc"])
+    assert res_only.exit_code == 0, res_only.output
+    assert "Boston" in res_only.output
+    assert "nyc-pdl1" not in res_only.output
+
+
+def test_demo_flags_only(tmp_path: Path) -> None:
+    store = tmp_path / "melanoma.rl"
+    _create_fixture_store(store)
+    res = runner.invoke(
+        app,
+        ["demo", "--store", str(store), "--condition", "Melanoma", "--city", "Seattle", "--radius", "25"],
+    )
+    assert res.exit_code == 0, res.output
+    assert "Seattle" in res.output
+
+
+def test_demo_custom_and_bad_seek_file(tmp_path: Path) -> None:
+    store = tmp_path / "melanoma.rl"
+    _create_fixture_store(store)
+    good_seek = tmp_path / "seek.yaml"
+    good_seek.write_text(
+        "defaults: {radius_km: 25, limit: 5}\n"
+        "seeks:\n"
+        "  - id: mel-sea\n"
+        "    title: Melanoma Seattle\n"
+        "    template: q1\n"
+        "    params: {condition: Melanoma, city: Seattle}\n",
+        encoding="utf-8",
+    )
+    res = runner.invoke(app, ["demo", "--store", str(store), "--seek-file", str(good_seek)])
+    assert res.exit_code == 0, res.output
+    assert "Seattle" in res.output
+
+    bad_seek = tmp_path / "bad.yaml"
+    bad_seek.write_text(
+        "seeks:\n"
+        "  - id: bad1\n"
+        "    template: q99\n"
+        "    params: {condition: Melanoma, city: Seattle}\n",
+        encoding="utf-8",
+    )
+    res_bad = runner.invoke(app, ["demo", "--store", str(store), "--seek-file", str(bad_seek)])
+    assert res_bad.exit_code == 2
+    assert "unknown template" in res_bad.output.lower()
+

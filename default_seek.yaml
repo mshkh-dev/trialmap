@@ -1,0 +1,42 @@
+# Optional. Default saved queries for `trialmap demo`. Not needed to run any query.
+#
+# Copy this block to add your own example:
+# - id: my-example
+#   title: "Short title"
+#   template: q1            # q1 | q2 | q3
+#   params: {condition: "...", city: "...", radius_km: 50, like: "...", exclude: "..."}
+
+defaults:
+  radius_km: 50.0
+  limit: 5
+
+seeks:
+  - id: boston-nsclc
+    title: "1. Site Evidence: NSCLC within 50 km of Boston (q1)"
+    template: q1
+    params:
+      condition: "non-small cell lung"
+      lat: 42.3601
+      lon: -71.0589
+      radius_km: 50.0
+
+  - id: boston-egfr
+    title: "2. Semantic Competing Trials: EGFR mutant, Boston 50 km (q2)"
+    template: q2
+    params:
+      condition: "non-small cell lung"
+      lat: 42.3601
+      lon: -71.0589
+      radius_km: 50.0
+      like: "stage IIIB/IV EGFR mutant"
+
+  - id: nyc-pdl1
+    title: "3. Exclusion Keyword Filter: PD-L1 NSCLC, exclude 'brain metastases', NYC 50 km (q3)"
+    template: q3
+    params:
+      condition: "non-small cell lung"
+      lat: 40.7128
+      lon: -74.0060
+      radius_km: 50.0
+      like: "PD-L1 positive advanced NSCLC"
+      exclude: "brain metastases"

@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import difflib
 import json
+import os
+import re
 from pathlib import Path
+
+os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
+os.environ.setdefault("TRANSFORMERS_VERBOSITY", "error")
 
 import relate
 import typer
@@ -187,6 +192,7 @@ def rank(
     like: str | None = typer.Option(None, "--like", help="Inclusion criteria phrase for semantic search"),
     exclude_term: str | None = typer.Option(None, "--exclude", "--exclude-term", help="Full-text exclusion keyword to filter out"),
     limit: int = typer.Option(10, "--limit", help="Max sites to return"),
+    sort: str = typer.Option("experience", "--sort", help="Sort order: experience|load|distance"),
     k: int = typer.Option(200, "--k", help="Top-k vector candidates"),
     show_cypher: bool = typer.Option(False, "--show-cypher", help="Print Cypher and parameters"),
     config: Path = typer.Option(Path("config.yaml"), "--config", help="Path to config.yaml"),
@@ -194,6 +200,10 @@ def rank(
     """Rank candidate trial sites using verified Cypher templates."""
     if city is None and (lat is None or lon is None):
         console.print("[red]Error:[/red] Provide either --city or both --lat and --lon.")
+        raise typer.Exit(code=2)
+
+    if sort not in ("experience", "load", "distance"):
+        console.print(f"[red]Error:[/red] Invalid --sort '{sort}'. Choose experience, load, or distance.")
         raise typer.Exit(code=2)
 
     db = relate.connect(str(store), read_only=True)
@@ -206,19 +216,22 @@ def rank(
         "lon": lon,
         "radius_km": radius_km,
         "condition": condition,
-        "limit": limit,
+        "limit": 200,
     }
     if like and exclude_term:
         q_path = Path("queries/q3_exclusion_keyword.cypher")
         params["query_vec"] = embed_phrase(like, cfg)
         params["k"] = k
         params["exclude_term"] = exclude_term
+        title = f"Competing active trials by site (similar to: {like}), excluding '{exclude_term}'"
     elif like:
         q_path = Path("queries/q2_semantic_competing.cypher")
         params["query_vec"] = embed_phrase(like, cfg)
         params["k"] = k
+        title = f"Competing active trials by site (similar to: {like})"
     else:
         q_path = Path("queries/q1_site_evidence.cypher")
+        title = f"Site evidence ({condition}, <= {radius_km} km)"
 
     cypher = q_path.read_text(encoding="utf-8")
     if show_cypher:
@@ -236,7 +249,18 @@ def rank(
     rows = list(db.execute(cypher, params))
     db.close()
 
-    table = Table(title=f"TrialMap Site Evidence ({condition}, <= {radius_km} km)")
+    if sort == "load":
+        rows.sort(key=lambda r: (-int(r.get("active_competing", 0)), -int(r.get("completed_since_2021", 0)), float(r.get("distance_km", 0))))
+    elif sort == "distance":
+        rows.sort(key=lambda r: (float(r.get("distance_km", 0)), -int(r.get("completed_since_2021", 0)), int(r.get("active_competing", 0))))
+    else:
+        rows.sort(key=lambda r: (-int(r.get("completed_since_2021", 0)), int(r.get("active_competing", 0)), float(r.get("distance_km", 0))))
+    rows = rows[:limit]
+
+    placeholder_re = re.compile(r"research site|investigational site|clinical trial site|study site|^site \d+", re.I)
+    has_placeholder = False
+
+    table = Table(title=title)
     table.add_column("Site")
     table.add_column("City / Country")
     table.add_column("Dist (km)", justify="right")
@@ -247,8 +271,12 @@ def rank(
 
     for r in rows:
         ncts = ", ".join(r.get("nct_ids") or [])
+        sname = str(r.get("site_name", ""))
+        if placeholder_re.search(sname):
+            sname = f"{sname} ⚠"
+            has_placeholder = True
         table.add_row(
-            str(r.get("site_name", "")),
+            sname,
             f"{r.get('city', '')}, {r.get('country', '')}",
             f"{r.get('distance_km', 0):.1f}",
             str(r.get("completed_since_2021", 0)),
@@ -257,7 +285,9 @@ def rank(
             ncts,
         )
     console.print(table)
-    console.print("[dim]Registry triage only — not medical advice. Verify at ClinicalTrials.gov.[/dim]")
+    if has_placeholder:
+        console.print("[dim]⚠ placeholder name; may combine several real sites[/dim]")
+    console.print(f"[dim]Sort: {sort} | Registry triage only — not medical advice. Verify at ClinicalTrials.gov.[/dim]")
 
 
 @app.command()
@@ -336,21 +366,21 @@ def demo(
         rank(
             store=store, condition=condition, lat=lat, lon=lon, city=city,
             radius_km=radius_km, like=None, exclude_term=None, limit=limit,
-            k=200, show_cypher=True, config=config,
+            sort="experience", k=200, show_cypher=True, config=config,
         )
         if like:
             console.rule(f"[bold cyan]2. Semantic Competing Trials: {like} (q2)[/bold cyan]")
             rank(
                 store=store, condition=condition, lat=lat, lon=lon, city=city,
                 radius_km=radius_km, like=like, exclude_term=None, limit=limit,
-                k=200, show_cypher=False, config=config,
+                sort="experience", k=200, show_cypher=False, config=config,
             )
         if exclude_term:
             console.rule(f"[bold cyan]3. Exclusion Keyword Filter: exclude '{exclude_term}' (q3)[/bold cyan]")
             rank(
                 store=store, condition=condition, lat=lat, lon=lon, city=city,
                 radius_km=radius_km, like=like, exclude_term=exclude_term, limit=limit,
-                k=200, show_cypher=False, config=config,
+                sort="experience", k=200, show_cypher=False, config=config,
             )
         return
 
@@ -393,6 +423,7 @@ def demo(
             like=str(p["like"]) if p.get("like") is not None else None,
             exclude_term=str(p["exclude"]) if p.get("exclude") is not None else None,
             limit=int(p.get("limit", 5)),
+            sort="experience",
             k=200,
             show_cypher=(idx == 0),
             config=config,

@@ -16,6 +16,7 @@ Deadline: Fri 2026-12-11 18:00 PT = Sat 2026-12-12 07:30 IST. Target submit: Fri
 | 7 Demo surface | done | PASS | `trialmap site`, `trialmap demo`, `scripts/clean_clone_check.sh` passed in 161s (offline). Optional GeoJSON/map cut. |
 | 8 Docs + submit | done | PASS (G4) | README, limitations, devpost-description, video-script finalized; truthfulness sweep passed; clean-clone verified (< 5 min). |
 | 9 Usability | done | PASS | Friendly empty-condition message (`difflib`), `trialmap conditions` (`q5_list_conditions.cypher`), `ingest --area`, README "Use another disease", `mcp/AGENT_PROMPT.md` bullet; 24/24 tests pass. |
+| 10 Datafix | done | PASS (G1) | Diagnosed demo store (900 `ACTIVE_NOT_RECRUITING` only); added `demo_region` (`40..43, -75..-70`) + stratified status sampling (`random.Random(42)`); rebuilt `store/trialmap_demo.rl` (26.03 MB, 899 trials, 674 sites, all 6 statuses); G1 Boston q1 non-zero; 26/26 tests pass. |
 
 ## Decisions log
 - 2026-12-08: Narrowed `areas` in `config.yaml` from `["lung cancer", "breast cancer"]` (26,378 trials) to `["lung cancer"]` (12,057 trials) to stay under the 15,000-trial Phase 1 cap.

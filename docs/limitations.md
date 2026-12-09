@@ -18,3 +18,5 @@
 - **Known failure modes:**
   - City-name rare tokens (e.g., `cleveland`) can merge distinct co-located institutions (`Cleveland Clinic` vs `University Hospital Cleveland Medical Center`).
   - Site IDs/suffixes (e.g., `/ID# 221399`, `( Site 1106)`) and city-centroid coordinates can cause both false merges and missed merges.
+  - **City-level coordinates**: Distances are as recorded in the registry and may be city-level rather than street-address-level. In the Phase 10 diagnosis, all 22 Boston sites in the demo store shared 1 distinct coordinate (`42.35843, -71.05977`), and 4 sampled New York hospitals shared 1 coordinate (`40.71427, -74.00597`).
+  - **Placeholder site names**: Generic facility names matching `research site|investigational site|clinical trial site|study site|^site \d+` appear frequently in registry rows (1,927 sites in the pre-fix demo store, 5,260 sites in the full store, with `merged_count` values from 1 to 15+).

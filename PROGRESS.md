@@ -30,3 +30,4 @@ Deadline: Fri 2026-12-11 18:00 PT = Sat 2026-12-12 07:30 IST. Target submit: Fri
 
 ## Verified Relate syntax pointers
 - see docs/relate-notes.md
+| 11 — Query flags & ergonomics | DONE | 2026-12-10 | Added `__main__.py`, required `--condition` + `--city`/`--lat`/`--lon` on `rank`, `default_seek.yaml` + `seek.py`, display-layer titles/placeholder `⚠`/`--sort`, offline model download documented, clean-clone 168s, 32/32 tests passing |

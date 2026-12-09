@@ -72,8 +72,16 @@ pip install -e .
 If you did not activate the venv, use `python -m trialmap ...` or `.venv/bin/trialmap ...`.
 
 ```bash
-# 3. First result from the committed demo store (read-only, no network)
+# 3. First result from the committed demo store (read-only; first run downloads the embedding model once)
 python -m trialmap demo
+```
+
+### Ask your own question
+
+Pass any condition, place, and radius directly via flags (no config file needed):
+
+```bash
+python -m trialmap rank --condition "non-small cell lung" --city Boston --radius 50 --like "EGFR mutant" --exclude "brain metastases"
 ```
 
 Expected: three tables (q1 Boston NSCLC, q2 Boston EGFR semantic competing, q3 NYC PD-L1 excluding "brain metastases") with columns for completed trials, terminated/withdrawn, active competing trials, distance, and NCT links. For example, `q1` top sites near Boston: Dana-Farber Cancer Institute (0.2 km), Massachusetts General Hospital (0.2 km), Research Site (0.2 km), Brigham and Women's Hospital (0.2 km), Lahey Hospital (19.6 km).

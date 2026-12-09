@@ -30,9 +30,16 @@ def count(config: Path = typer.Option(Path("config.yaml"), help="Path to config.
 
 
 @app.command()
-def ingest(config: Path = typer.Option(Path("config.yaml"), help="Path to config.yaml")) -> None:
+def ingest(
+    config: Path = typer.Option(Path("config.yaml"), help="Path to config.yaml"),
+    area: list[str] | None = typer.Option(
+        None, "--area", help="Override areas from config for this run (repeatable)"
+    ),
+) -> None:
     """Download and cache trials from ClinicalTrials.gov v2 API."""
     cfg = load_config(config)
+    if area is not None:
+        cfg.areas = list(area)
     stats = ingest_trials(cfg)
     console.print(
         f"Ingest complete: {stats['requests']} requests, "

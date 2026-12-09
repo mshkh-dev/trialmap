@@ -4,7 +4,6 @@
 
 > Registry triage, not medical advice. Registry presence is not proof of site performance. Every result links to its ClinicalTrials.gov record.
 
-<!-- Replace TODO(measure) markers only with numbers from docs/evaluation.md -->
 
 ## Use case
 
@@ -63,7 +62,7 @@ curl -sSfL https://relatedb.ai/install.sh | bash
 relate skill install        # optional, helps coding agents
 
 # 2. Clone and install
-git clone https://github.com/tls123/trialmap.git && cd trialmap
+git clone https://github.com/mshkh-dev/trialmap.git && cd trialmap
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e .
 
@@ -89,6 +88,20 @@ trialmap build       # normalize, resolve sites, embed locally, load into Relate
 ```
 
 No paid API is used. Embeddings run locally on CPU.
+
+## Use another disease
+
+The shipped demo store (`store/trialmap_demo.rl`) contains 900 `lung cancer` trials. The full store (`store/trialmap_full.rl`) is built from `config.yaml` via `trialmap ingest` and `trialmap build`.
+
+To build a store for another disease:
+1. Edit `config.yaml` (e.g. `areas: ["breast cancer"]`), then run `trialmap ingest` and `trialmap build`.
+   - Shortcut: `trialmap ingest --area "breast cancer"` (overrides `areas` for that run only without modifying `config.yaml`).
+   - Note on timing: Phase 1 ingest of 8,322 `lung cancer` trials (100 API requests) completed with 0.3 s polite sleep per page; total build time for 8,322 trials was 98.7 s (see `docs/evaluation.md`).
+2. Query the new store:
+   - `trialmap conditions --like breast`
+   - `trialmap rank --condition "breast" --lat 42.36 --lon -71.06`
+
+Troubleshooting: If `trialmap rank` prints `No condition matching '<x>' in this store.`, the store does not contain that condition; run `trialmap conditions` to see what it has.
 
 ## Where the data lives
 

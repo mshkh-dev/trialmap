@@ -17,8 +17,10 @@ dependencies = [
   "typer",
   "numpy",
   "sentence-transformers",
-  "pytest",
 ]
+
+[project.optional-dependencies]
+dev = ["pytest"]
 
 [project.scripts]
 trialmap = "trialmap.cli:app"

@@ -372,4 +372,4 @@ It does not replace feasibility work that uses data the registry does not hold, 
 
 ## License
 
-MIT. Not affiliated with NLM or Neo4j.
+GNU AGPL-3.0. Not affiliated with NLM or Neo4j.

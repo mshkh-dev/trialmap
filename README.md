@@ -5,8 +5,9 @@ Local-first. Evidence in components, never one opaque score.</p>
 
 > Registry triage, not medical advice. Presence in the registry is not proof of site performance. Every row lists NCT IDs so you can verify it on ClinicalTrials.gov.
 
-<!-- Demo video: add the link here after upload -->
+## Demo
 
+[![TrialMap Hackathon Demo](https://img.youtube.com/vi/cRG2U14e5NM/hqdefault.jpg)](https://youtu.be/cRG2U14e5NM)
 ---
 
 ## Table of contents
